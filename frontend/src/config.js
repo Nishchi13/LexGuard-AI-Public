@@ -5,3 +5,6 @@
 export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 export const MAX_UPLOAD_MB = 10;
+
+// "auto" lets the server detect the type from the document's wording.
+export const DOCUMENT_TYPES = ["auto", "general", "rent", "employment", "nda", "loan"];

@@ -1,16 +1,22 @@
-# Render Blueprint: deploys LexGuard AI (website + API) from the Dockerfile.
-# In Render: New > Blueprint, pick this repository, then Apply.
+# Render Blueprint: one web service that serves the website and the API.
 services:
   - type: web
     name: lexguard-ai
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
-    dockerContext: .
     healthCheckPath: /api/health
-    autoDeploy: true
     envVars:
-      - key: MAX_UPLOAD_MB
-        value: "10"
-      - key: MAX_TEXT_CHARS
-        value: "200000"
+      # AI features (review, rewrite, chatbot). Paste your Gemini API key in the
+      # Render dashboard; it is never stored in this repository.
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_MODEL
+        value: gemini-3.5-flash-lite
+      # The free plan has no persistent disk, so saved accounts and reports are
+      # lost when the service restarts. Attach a disk on a paid plan and point
+      # DATABASE_PATH at it to keep them.
+      - key: DATABASE_PATH
+        value: /app/backend/data/lexguard.db

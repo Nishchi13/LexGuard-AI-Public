@@ -1,20 +1,24 @@
 import { useRef, useState } from "react";
 import { analyzeFile, analyzeText } from "../api";
-import { MAX_UPLOAD_MB } from "../config";
-import { SAMPLE_CONTRACT, SAMPLE_TITLE } from "../sampleContract";
+import { DOCUMENT_TYPES, MAX_UPLOAD_MB } from "../config";
+import { useLanguage } from "../i18n/useLanguage";
+import { SAMPLES } from "../sampleContract";
 import { FileIcon, UploadIcon } from "./Icons";
 
-const ALLOWED_EXTENSIONS = [".pdf", ".docx"];
+const DOCUMENT_EXTENSIONS = [".pdf", ".docx", ".txt"];
+const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"];
+
 
 // Browsers on some systems report an empty MIME type for DOCX files,
-// so validate by file extension instead.
-function validateFile(file) {
+// so validate by file extension instead. Returns a translation key, or "".
+function validateFile(file, allowImages) {
   const name = file.name.toLowerCase();
-  if (!ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext))) {
-    return "Please upload a PDF or DOCX document.";
+  const allowed = allowImages ? [...DOCUMENT_EXTENSIONS, ...IMAGE_EXTENSIONS] : DOCUMENT_EXTENSIONS;
+  if (!allowed.some((ext) => name.endsWith(ext))) {
+    return "errors.unsupported_type";
   }
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-    return `This file is too large. The limit is ${MAX_UPLOAD_MB} MB.`;
+    return "errors.too_large";
   }
   return "";
 }
@@ -24,17 +28,20 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function Analyzer({ onResult, loading, setLoading }) {
+export default function Analyzer({ onResult, loading, setLoading, config, user, onSignIn }) {
+  const { language, t } = useLanguage();
   const [mode, setMode] = useState("file");
   const [selectedFile, setSelectedFile] = useState(null);
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [docType, setDocType] = useState("auto");
+  // Stored as a translation key so it follows the selected language.
   const [error, setError] = useState("");
   const inputRef = useRef(null);
 
   const chooseFile = (file) => {
     if (!file) return;
-    const problem = validateFile(file);
+    const problem = validateFile(file, config.ocr_enabled);
     setError(problem);
     setSelectedFile(problem ? null : file);
   };
@@ -45,29 +52,34 @@ export default function Analyzer({ onResult, loading, setLoading }) {
     try {
       onResult(await task());
     } catch (err) {
-      setError(err.message);
+      setError(err.code || "errors.generic");
     } finally {
       setLoading(false);
     }
   };
 
+  const chosenType = docType === "auto" ? null : docType;
+
   const handleAnalyze = () => {
     if (mode === "file") {
       if (!selectedFile) {
-        setError("Please select a document first.");
+        setError("errors.selectFile");
         return;
       }
-      run(() => analyzeFile(selectedFile));
+      run(() => analyzeFile(selectedFile, chosenType));
     } else {
       if (text.trim().length < 30) {
-        setError("Please paste at least a sentence or two of the document.");
+        setError("errors.pasteMore");
         return;
       }
-      run(() => analyzeText(text, "Pasted text"));
+      run(() => analyzeText(text, t("analyzer.pastedTitle"), chosenType));
     }
   };
 
-  const handleSample = () => run(() => analyzeText(SAMPLE_CONTRACT, SAMPLE_TITLE));
+  const handleSample = () => {
+    const sample = SAMPLES[language] || SAMPLES.en;
+    run(() => analyzeText(sample.text, sample.title, chosenType));
+  };
 
   const switchMode = (next) => {
     setMode(next);
@@ -76,19 +88,17 @@ export default function Analyzer({ onResult, loading, setLoading }) {
 
   return (
     <section className="upload-card" id="analyze">
-      <h2>Analyze a Document</h2>
-      <p className="subtitle">
-        Upload a PDF or DOCX file, or paste the text, to begin the legal risk analysis.
-      </p>
+      <h2>{t("analyzer.title")}</h2>
+      <p className="subtitle">{t("analyzer.subtitle")}</p>
 
-      <div className="tabs" role="tablist" aria-label="Input type">
+      <div className="tabs" role="tablist" aria-label={t("analyzer.inputType")}>
         <button
           role="tab"
           aria-selected={mode === "file"}
           className={mode === "file" ? "active" : ""}
           onClick={() => switchMode("file")}
         >
-          Upload file
+          {t("analyzer.tabFile")}
         </button>
         <button
           role="tab"
@@ -96,7 +106,7 @@ export default function Analyzer({ onResult, loading, setLoading }) {
           className={mode === "text" ? "active" : ""}
           onClick={() => switchMode("text")}
         >
-          Paste text
+          {t("analyzer.tabText")}
         </button>
       </div>
 
@@ -117,7 +127,7 @@ export default function Analyzer({ onResult, loading, setLoading }) {
           <input
             ref={inputRef}
             type="file"
-            accept=".pdf,.docx"
+            accept={(config.ocr_enabled ? [...DOCUMENT_EXTENSIONS, ...IMAGE_EXTENSIONS] : DOCUMENT_EXTENSIONS).join(",")}
             onChange={(e) => {
               chooseFile(e.target.files[0]);
               e.target.value = "";
@@ -130,14 +140,14 @@ export default function Analyzer({ onResult, loading, setLoading }) {
           {selectedFile ? (
             <>
               <h3>{selectedFile.name}</h3>
-              <p>
-                {formatSize(selectedFile.size)} · ready for analysis · click to choose another
-              </p>
+              <p>{t("analyzer.fileReady", { size: formatSize(selectedFile.size) })}</p>
             </>
           ) : (
             <>
-              <h3>Drag and drop a document, or click to browse</h3>
-              <p>PDF and DOCX files up to {MAX_UPLOAD_MB} MB</p>
+              <h3>{t("analyzer.dropTitle")}</h3>
+              <p>
+                {t(config.ocr_enabled ? "analyzer.dropHintOcr" : "analyzer.dropHint", { mb: MAX_UPLOAD_MB })}
+              </p>
             </>
           )}
         </label>
@@ -146,33 +156,52 @@ export default function Analyzer({ onResult, loading, setLoading }) {
           className="text-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Paste contract clauses or a full agreement here…"
+          placeholder={t("analyzer.placeholder")}
           rows={10}
         />
       )}
 
+      <label className="doc-type">
+        <span>{t("analyzer.docType")}</span>
+        <select value={docType} onChange={(e) => setDocType(e.target.value)}>
+          {DOCUMENT_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type === "auto" ? t("analyzer.autoDetect") : t(`docType.${type}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {error && (
         <div className="error-message" role="alert">
-          {error}
+          {t(error, { mb: MAX_UPLOAD_MB })}
         </div>
       )}
 
       <button className="analyze-button" onClick={handleAnalyze} disabled={loading}>
         {loading ? (
           <>
-            <span className="spinner" aria-hidden="true" /> Analyzing Document...
+            <span className="spinner" aria-hidden="true" /> {t("analyzer.analyzing")}
           </>
         ) : (
-          "Analyze with LexGuard AI"
+          t("analyzer.analyze")
         )}
       </button>
 
       <p className="sample-line">
-        No document to hand?{" "}
+        {t("analyzer.noDocument")}{" "}
         <button className="link-button" onClick={handleSample} disabled={loading}>
-          Try a sample contract
+          {t("analyzer.trySample")}
         </button>
       </p>
+      {config.accounts_enabled && !user && (
+        <p className="sample-line">
+          <button className="link-button" onClick={onSignIn}>
+            {t("account.signIn")}
+          </button>{" "}
+          {t("analyzer.signInToSave")}
+        </p>
+      )}
     </section>
   );
 }

@@ -1,28 +1,39 @@
 # LexGuard AI
 
-LexGuard AI is a full-stack legal-document risk analyser. The React frontend accepts a PDF or DOCX document, and the FastAPI backend extracts its text and returns the rule-based analysis. In production the backend also serves the built website, so the whole site runs from one server or one Docker container.
+LexGuard AI is a full-stack legal-document risk analyser for people in India. The React frontend accepts a contract as a file, photo or pasted text; the FastAPI backend extracts the text, checks it against risk rules in six languages, and can ask an AI model for a deeper review. In production the backend also serves the built website, so the whole site runs from one server or one Docker container.
 
 ## Features
 
-- Upload a PDF or DOCX (drag and drop or browse), paste text, or try the built-in sample contract
-- Overall risk score and level, risk distribution, and every flagged clause with the triggering phrase highlighted
-- Filter clauses by risk level, print or save the report as PDF, or download it as JSON
-- "How it works", "What we check" and FAQ sections, and a printable report layout
-- Upload limits (10 MB, 200,000 characters) and clear error messages; documents are never stored
+- **Six languages:** English, Hindi, Kannada, Tamil, Telugu and Marathi, for both the website and the documents it analyzes (including documents that mix them)
+- **Document types:** rent and lease agreements, employment contracts, NDAs and loan agreements each get extra rules; the type is detected automatically or chosen by the user
+- **Fairer scoring:** each risky clause adds to the score with diminishing weight, so a few risks no longer max it out
+- **Safer wording:** every flagged clause comes with fairer wording to ask for, in the document's language, ready to copy
+- **Full-document view:** the original text with every flagged clause highlighted by risk level
+- **Compare drafts:** see every changed sentence between two versions, which risks were added or removed, and whether the score went up or down
+- **Scanned PDFs and photos:** read with Tesseract OCR in all six languages
+- **AI review, rewrite and chatbot** (optional, Google Gemini by default): a whole-document review that catches risks the rules miss, AI rewrites of single clauses, and an assistant that answers questions about the analyzed document or legal documents in general
+- **Accounts and history:** sign in to save every report, then reopen, print or delete it
+- Print or save any report as PDF, or download it as JSON
 
 ## Project layout
 
 ```text
 LexGuard-AI/
 ├── backend/
-│   ├── analyzer.py            # Risk-analysis rules
+│   ├── analyzer.py            # Risk rules, document types and scoring (six languages)
+│   ├── rewrites.py            # Safer wording for each rule, in six languages
+│   ├── documents.py           # Text extraction, OCR and draft comparison
+│   ├── ai.py                  # AI review, rewrite and chat (any OpenAI-compatible API)
+│   ├── storage.py             # Accounts and saved reports (SQLite)
 │   ├── main.py                # FastAPI API, document extraction, serves the built site
 │   ├── requirements.txt       # Python dependencies
 │   ├── requirements-dev.txt   # Adds pytest for the tests
 │   └── tests/                 # Analyzer and API tests
 ├── frontend/                  # Vite + React client
-│   └── src/components/        # Navbar, Hero, Analyzer, Results, info sections
-├── Dockerfile                 # One container for the website and the API
+│   ├── src/components/        # Analyzer, Results, Compare, ChatWidget, accounts and history
+│   └── src/i18n/locales/      # Interface text, one file per language
+├── Dockerfile                 # One container for the website, the API and OCR
+├── render.yaml                # Render Blueprint
 ├── .gitignore
 └── README.md
 ```
@@ -31,9 +42,18 @@ LexGuard-AI/
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/analyze` | Analyze an uploaded PDF or DOCX (`file` form field). `/analyze` still works. |
-| `POST` | `/api/analyze-text` | Analyze JSON `{"text": "...", "title": "..."}` |
+| `POST` | `/api/analyze` | Analyze an uploaded file (`file`, optional `doc_type`). PDF, DOCX, TXT or image. |
+| `POST` | `/api/analyze-text` | Analyze JSON `{"text": "...", "title": "...", "doc_type": "rent"}` |
+| `POST` | `/api/compare` | Compare two versions (`file_a`/`text_a` and `file_b`/`text_b`) |
+| `POST` | `/api/ai/review` | AI review of a whole document |
+| `POST` | `/api/ai/rewrite` | AI rewrite of one clause |
+| `POST` | `/api/ai/chat` | Chat about a document or legal documents in general |
+| `POST` | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | Accounts; send the token as `Authorization: Bearer <token>` |
+| `GET`, `DELETE` | `/api/reports`, `/api/reports/{id}` | Saved reports of the signed-in user |
+| `GET` | `/api/config` | Which optional features (AI, OCR, accounts) are switched on |
 | `GET` | `/api/health` | Health check |
+
+Errors return `{"detail": "...", "code": "..."}`; the website translates the `code`.
 
 Interactive documentation is at `/docs`.
 
@@ -56,6 +76,10 @@ cd frontend
 npm install
 npm run dev
 ```
+
+To read scanned PDFs and photos locally, install [Tesseract](https://github.com/tesseract-ocr/tesseract) with the Hindi, Kannada, Tamil, Telugu and Marathi language packs. Without it everything else works and scans show a clear message.
+
+To try the AI features locally, set your key first (PowerShell): `$env:AI_API_KEY = "your-key"`.
 
 Open `http://localhost:5173`. The Vite dev server forwards `/api` calls to the backend at `http://127.0.0.1:8000`, so no extra setup is needed.
 
@@ -81,15 +105,13 @@ docker run -p 8000:8000 lexguard-ai
 
 The image works on any host that runs a container (Render, Railway, Fly.io, Azure App Service, Google Cloud Run and so on). It listens on `$PORT`, default 8000.
 
-### Put it online (Render, free)
+### Deploy on Render
 
-The repository includes `render.yaml`, so Render can set everything up in a few clicks:
+1. In Render, choose **New > Blueprint** and select this repository. `render.yaml` creates the web service.
+2. Create a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey).
+3. In the service's **Environment** tab, set `AI_API_KEY` to that key and save. The site restarts with the AI features switched on.
 
-1. Sign in at [render.com](https://render.com) with your GitHub account (no card needed for the free plan).
-2. Choose **New > Blueprint**, allow Render to see this repository, and select it.
-3. Click **Apply**. Render builds the Dockerfile and gives the site a public address such as `https://lexguard-ai.onrender.com`.
-
-Every push to `main` redeploys the site. On the free plan the site sleeps after about 15 minutes without visitors, so the first visit afterwards takes up to a minute to load.
+The free plan sleeps after about 15 minutes without visitors, and its disk is wiped on every restart, so saved accounts and reports do not last there. For lasting history, attach a persistent disk (paid plan) and point `DATABASE_PATH` at it.
 
 ### Configuration
 
@@ -99,6 +121,14 @@ Every push to `main` redeploys the site. On the free plan the site sleeps after 
 | `MAX_UPLOAD_MB` | `10` | Largest accepted upload |
 | `MAX_TEXT_CHARS` | `200000` | Longest accepted document text |
 | `FRONTEND_DIST` | `../frontend/dist` | Built site the backend serves |
+| `AI_API_KEY` | empty | Key for the AI provider. Without it the AI features are hidden. Set it on the host, never in the repository. |
+| `AI_PROVIDER` | `gemini` | `gemini`, `openai` or `groq`; picks the default address and model |
+| `AI_MODEL` | provider default (`gemini-3.5-flash-lite`) | Model name |
+| `AI_BASE_URL` | provider default | Any OpenAI-compatible chat completions API |
+| `AI_REQUESTS_PER_MINUTE` | `10` | AI requests allowed per visitor per minute |
+| `DATABASE_PATH` | `backend/data/lexguard.db` | SQLite file for accounts and saved reports. Put it on a persistent disk in production. |
+| `ACCOUNTS_ENABLED` | `true` | Set to `false` to switch accounts off |
+| `OCR_LANGUAGES` | `eng+hin+kan+tam+tel+mar` | Tesseract languages used for scans |
 | `VITE_API_URL` (frontend build) | empty | Set only when the API lives on a different domain from the site; see `frontend/.env.example` |
 
 ## Checks

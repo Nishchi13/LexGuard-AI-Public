@@ -1,28 +1,29 @@
+import { useLanguage } from "../i18n/useLanguage";
+
 export default function Hero() {
+  const { t } = useLanguage();
+
   return (
     <section className="hero" id="top">
-      <div className="badge">AI-POWERED LEGAL INTELLIGENCE</div>
+      <div className="badge">{t("hero.badge")}</div>
       <h1>
-        Understand Your Documents.
+        {t("hero.title1")}
         <br />
-        <span>Identify Legal Risks.</span>
+        <span>{t("hero.title2")}</span>
       </h1>
-      <p>
-        Upload a legal document and let LexGuard AI identify important clauses,
-        potential risks, and the reasons behind every finding.
-      </p>
+      <p>{t("hero.intro")}</p>
       <div className="hero-actions">
         <a className="button primary" href="#analyze">
-          Analyze a document
+          {t("hero.ctaAnalyze")}
         </a>
         <a className="button ghost" href="#how-it-works">
-          See how it works
+          {t("hero.ctaHow")}
         </a>
       </div>
       <ul className="hero-points">
-        <li>PDF, DOCX or pasted text</li>
-        <li>Results in seconds</li>
-        <li>Documents are not stored</li>
+        {t("hero.points").map((point) => (
+          <li key={point}>{point}</li>
+        ))}
       </ul>
     </section>
   );

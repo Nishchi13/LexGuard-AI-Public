@@ -47,3 +47,7 @@ temp/
 
 # Existing project document; this code repository intentionally excludes it.
 LexGuard_AI_Future_Enhancements.docx
+
+# Local database for accounts and saved reports
+backend/data/
+*.db
