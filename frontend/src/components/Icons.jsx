@@ -113,3 +113,26 @@ export const TrashIcon = (p) => (
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
   </svg>
 );
+export const LogoMark = (p) => (
+  <svg viewBox="0 0 40 40" aria-hidden="true" {...p}>
+    <path d="M20 3 6 8.2v10.6C6 28 12 34.6 20 37.5z" fill="currentColor" />
+    <path
+      d="M20 4.6 32.5 9.3v9.5c0 8.2-5.2 14.2-12.5 17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+    <path d="M20 14.5h7.5M20 20h7.5M20 25.5h4.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+  </svg>
+);
+export const ArrowIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+export const CheckIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);

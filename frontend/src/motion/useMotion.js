@@ -3,14 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 // Elements that fade and rise into view as the visitor scrolls to them.
 const REVEAL_SELECTOR = [
   ".upload-card",
-  ".info-section > .section-label",
-  ".info-section > h2",
-  ".info-section > .section-intro",
-  ".types-title",
-  ".step",
-  ".check-card",
-  ".level",
-  ".faq details",
   ".compare-card",
   ".results-head",
   ".document-summary",
@@ -22,8 +14,10 @@ const REVEAL_SELECTOR = [
   ".clause-card",
   ".compare-result",
   ".change-list li",
-  ".footer",
 ].join(",");
+
+// Elements styled by the page's own reveal classes: they only need "in" added.
+const SELF_REVEAL = ".rv, .split";
 
 const STAGGER_MS = 80;
 const MAX_STAGGER_MS = 400;
@@ -37,25 +31,38 @@ export function prefersReducedMotion() {
 export function useScrollReveal() {
   // Runs before the first paint so nothing flashes before it is hidden.
   useLayoutEffect(() => {
-    if (prefersReducedMotion() || !("IntersectionObserver" in window)) return undefined;
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      document.documentElement.classList.add("no-motion");
+      return undefined;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
+          entry.target.classList.add("is-visible", "in");
           observer.unobserve(entry.target);
         });
       },
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
     );
 
+    // Tracked per run, so a remount (React's development double-run) observes again.
+    const seen = new WeakSet();
     const prepare = (root) => {
+      const own = root.matches?.(SELF_REVEAL) ? [root] : [];
+      root.querySelectorAll?.(SELF_REVEAL).forEach((el) => own.push(el));
+      own.forEach((el) => {
+        if (seen.has(el) || el.classList.contains("in")) return;
+        seen.add(el);
+        observer.observe(el);
+      });
+
       const found = root.matches?.(REVEAL_SELECTOR) ? [root] : [];
       root.querySelectorAll?.(REVEAL_SELECTOR).forEach((el) => found.push(el));
       found.forEach((el) => {
-        if (el.dataset.reveal) return;
-        el.dataset.reveal = "true";
+        if (seen.has(el)) return;
+        seen.add(el);
         const siblings = Array.from(el.parentElement?.children || []).filter(
           (node) => node.className === el.className
         );

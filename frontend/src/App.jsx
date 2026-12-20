@@ -6,12 +6,14 @@ import ChatWidget from "./components/ChatWidget";
 import Compare from "./components/Compare";
 import Hero from "./components/Hero";
 import History from "./components/History";
-import { Faq, Footer, HowItWorks, WhatWeCheck } from "./components/InfoSections";
+import { Cta, Faq, Footer, HowItWorks, WhatWeCheck } from "./components/InfoSections";
 import Navbar from "./components/Navbar";
 import Results from "./components/Results";
+import { scrollToTarget, useSmoothScroll } from "./motion/smoothScroll";
 import { useScrollReveal } from "./motion/useMotion";
 import "./App.css";
 import "./motion/motion.css";
+import "./theme/velia.css";
 
 const DEFAULT_CONFIG = { ai_enabled: false, ocr_enabled: false, accounts_enabled: true };
 
@@ -24,6 +26,7 @@ function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   useScrollReveal();
+  useSmoothScroll();
 
   // Find out which optional features the server has, and who is signed in.
   useEffect(() => {
@@ -39,13 +42,13 @@ function App() {
   // Bring the report into view when a new analysis arrives.
   useEffect(() => {
     if (result) {
-      document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToTarget("#results");
     }
   }, [result]);
 
   const reset = () => {
     setResult(null);
-    document.getElementById("analyze")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToTarget("#analyze");
   };
 
   const signedIn = useCallback((data) => {
@@ -79,28 +82,33 @@ function App() {
         onSignOut={signOut}
         onHistory={() => setHistoryOpen(true)}
       />
-      <main className="container">
+      <main>
         <Hero />
-        <Analyzer
-          onResult={setResult}
-          loading={loading}
-          setLoading={setLoading}
-          config={config}
-          user={user}
-          onSignIn={() => setAccountOpen(true)}
-        />
-        {result && (
-          <Results
-            result={result}
-            onReset={reset}
+        <div className="wrap narrow work">
+          <Analyzer
+            onResult={setResult}
+            loading={loading}
+            setLoading={setLoading}
             config={config}
-            onAsk={() => setChatOpen(true)}
+            user={user}
+            onSignIn={() => setAccountOpen(true)}
           />
-        )}
-        <Compare config={config} />
-        <HowItWorks />
+          {result && (
+            <Results
+              result={result}
+              onReset={reset}
+              config={config}
+              onAsk={() => setChatOpen(true)}
+            />
+          )}
+        </div>
         <WhatWeCheck />
+        <HowItWorks />
+        <div className="wrap narrow work">
+          <Compare config={config} />
+        </div>
         <Faq />
+        <Cta />
       </main>
       <Footer />
 

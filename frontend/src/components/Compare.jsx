@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as api from "../api";
 import { DOCUMENT_TYPES } from "../config";
 import { useLanguage } from "../i18n/useLanguage";
+import SplitText from "../motion/SplitText";
 import { CompareIcon } from "./Icons";
 
 function VersionInput({ label, value, onChange, accept }) {
@@ -76,7 +77,7 @@ function RiskList({ title, items, tone }) {
 }
 
 export default function Compare({ config }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [before, setBefore] = useState({ text: "" });
   const [after, setAfter] = useState({ text: "" });
   const [docType, setDocType] = useState("auto");
@@ -110,9 +111,13 @@ export default function Compare({ config }) {
 
   return (
     <section className="info-section compare" id="compare">
-      <div className="section-label">{t("compare.label")}</div>
-      <h2>{t("compare.title")}</h2>
-      <p className="section-intro">{t("compare.intro")}</p>
+      <div className="sec-head">
+        <span className="eyebrow rv">{t("compare.label")}</span>
+        <SplitText key={language} as="h2" className="h2" lines={t("compare.title")} />
+        <p className="lead rv" style={{ "--d": 3 }}>
+          {t("compare.intro")}
+        </p>
+      </div>
 
       <div className="compare-card">
         <div className="compare-inputs">
