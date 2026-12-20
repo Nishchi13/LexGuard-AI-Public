@@ -1,0 +1,49 @@
+# Python environments and caches
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# JavaScript dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local uploads and temporary files
+uploads/
+tmp/
+temp/
+*.log
+
+# Generated machine-learning artifacts. Version the training code and a small,
+# anonymised dataset; use Git LFS or a release for a model that teammates need.
+*.pkl
+*.joblib
+*.h5
+*.keras
+*.onnx
+
+# Existing project document; this code repository intentionally excludes it.
+LexGuard_AI_Future_Enhancements.docx
