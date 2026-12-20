@@ -14,17 +14,17 @@ LexGuard AI is a full-stack legal-document risk analyser. The React frontend acc
 
 ```text
 LexGuard-AI/
-��� backend/
-�   ��� analyzer.py            # Risk-analysis rules
-�   ��� main.py                # FastAPI API, document extraction, serves the built site
-�   ��� requirements.txt       # Python dependencies
-�   ��� requirements-dev.txt   # Adds pytest for the tests
-�   ��� tests/                 # Analyzer and API tests
-��� frontend/                  # Vite + React client
-�   ��� src/components/        # Navbar, Hero, Analyzer, Results, info sections
-��� Dockerfile                 # One container for the website and the API
-��� .gitignore
-��� README.md
+├── backend/
+│   ├── analyzer.py            # Risk-analysis rules
+│   ├── main.py                # FastAPI API, document extraction, serves the built site
+│   ├── requirements.txt       # Python dependencies
+│   ├── requirements-dev.txt   # Adds pytest for the tests
+│   └── tests/                 # Analyzer and API tests
+├── frontend/                  # Vite + React client
+│   └── src/components/        # Navbar, Hero, Analyzer, Results, info sections
+├── Dockerfile                 # One container for the website and the API
+├── .gitignore
+└── README.md
 ```
 
 ## API

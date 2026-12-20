@@ -180,7 +180,7 @@
 }
 
 .hero-points li::before {
-  content: "�";
+  content: "✓";
   margin-right: 6px;
   color: var(--low);
   font-weight: 700;

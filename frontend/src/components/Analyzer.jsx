@@ -131,7 +131,7 @@ export default function Analyzer({ onResult, loading, setLoading }) {
             <>
               <h3>{selectedFile.name}</h3>
               <p>
-                {formatSize(selectedFile.size)} � ready for analysis � click to choose another
+                {formatSize(selectedFile.size)} · ready for analysis · click to choose another
               </p>
             </>
           ) : (
@@ -146,7 +146,7 @@ export default function Analyzer({ onResult, loading, setLoading }) {
           className="text-input"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Paste contract clauses or a full agreement here."
+          placeholder="Paste contract clauses or a full agreement here…"
           rows={10}
         />
       )}
