@@ -15,6 +15,28 @@ LexGuard AI is a full-stack legal-document risk analyser for people in India. Th
 - **Accounts and history:** sign in to save every report, then reopen, print or delete it
 - Print or save any report as PDF, or download it as JSON
 
+## Screenshots
+
+**Home page**
+
+![LexGuard AI home page](docs/screenshots/home.jpg)
+
+**Analysis results:** risk score, risk level and how the flagged clauses split by risk
+
+![Analysis results for a sample services agreement](docs/screenshots/results.jpg)
+
+**AI assistant:** answers questions using the analyzed document
+
+![LexGuard Assistant answering a question about the analyzed document](docs/screenshots/chatbot.jpg)
+
+**Kannada:** the website and the analysis in another language
+
+![Analysis results with the website in Kannada](docs/screenshots/kannada.jpg)
+
+**Mobile**
+
+<img src="docs/screenshots/mobile.jpg" alt="LexGuard AI home page on a phone" width="320">
+
 ## Project layout
 
 ```text
@@ -32,6 +54,7 @@ LexGuard-AI/
 ├── frontend/                  # Vite + React client
 │   ├── src/components/        # Analyzer, Results, Compare, ChatWidget, accounts and history
 │   └── src/i18n/locales/      # Interface text, one file per language
+├── docs/screenshots/         # Screenshots used in this README
 ├── Dockerfile                 # One container for the website, the API and OCR
 ├── render.yaml                # Render Blueprint
 ├── .gitignore
